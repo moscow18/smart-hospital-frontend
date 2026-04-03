@@ -124,7 +124,7 @@ type StaffShift = {
   status: 'On Duty' | 'Upcoming' | 'Completed';
 };
 
-// --- Mock Data (Fallbacks for other tabs) ---
+// --- Mock Data ---
 const graphData = [
   { name: 'Mon', admissions: 45, discharges: 30 },
   { name: 'Tue', admissions: 52, discharges: 38 },
@@ -142,7 +142,6 @@ const activityFeedData: ActivityItem[] = [
   { id: '4', time: '08:30 AM', description: 'Vendor "MedSupply Co." confirmed delivery for tomorrow.', type: 'logistics' },
 ];
 
-// We keep this as a fallback just in case the database is empty or offline
 const fallbackPatientsData: Patient[] = [
   { id: 'PT-10042', name: 'Ahmed Hassan (Mock)', age: 45, gender: 'M', ward: 'Cardiology - Ward A', status: 'Admitted', admissionDate: '2026-04-01' },
 ];
@@ -297,24 +296,20 @@ const DashboardView = () => (
 );
 
 const PatientsView = () => {
-  // --- LIVE DATABASE INTEGRATION STATE ---
   const [patientsList, setPatientsList] = useState<Patient[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Fetch data from our Node.js + SQL Server backend when this component loads
   useEffect(() => {
     fetch('http://localhost:5000/api/patients')
       .then((res) => res.json())
       .then((data) => {
-        // Map the SQL database columns to our React component's expected properties
         const formattedData = data.map((p: any) => ({
           id: p.id,
-          name: p.full_name, // Mapping full_name from SQL to name
+          name: p.full_name,
           age: p.age,
           gender: p.gender,
           ward: p.ward,
           status: p.status,
-          // Format SQL date safely
           admissionDate: p.admission_date ? new Date(p.admission_date).toISOString().split('T')[0] : 'Unknown'
         }));
         
@@ -323,7 +318,6 @@ const PatientsView = () => {
       })
       .catch((error) => {
         console.error("Error fetching live data:", error);
-        // If the server is off, fallback to mock data so the UI doesn't break
         setPatientsList(fallbackPatientsData); 
         setIsLoading(false);
       });
@@ -755,7 +749,7 @@ const ReportsView = () => {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={departmentUsageData} cx="50%" cy="50%" innerRadius={60} outerRadius={100} paddingAngle={5} dataKey="value" stroke="none">
-                  {departmentUsageData.map((entry, index) => (
+                  {departmentUsageData.map((_, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                   ))}
                 </Pie>
@@ -763,10 +757,10 @@ const ReportsView = () => {
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute bottom-0 w-full flex flex-wrap justify-center gap-x-4 gap-y-2">
-              {departmentUsageData.map((entry, index) => (
-                <div key={entry.name} className="flex items-center gap-1.5 text-xs text-slate-600">
+              {departmentUsageData.map((item, index) => (
+                <div key={item.name} className="flex items-center gap-1.5 text-xs text-slate-600">
                   <span className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[index] }}></span>
-                  {entry.name}
+                  {item.name}
                 </div>
               ))}
             </div>
@@ -954,7 +948,7 @@ const SettingsView = () => {
 // --- Main Layout ---
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('Patients'); // Default to patients so you can see the new live data!
+  const [activeTab, setActiveTab] = useState('Dashboard');
 
   const menuItems = [
     { icon: <LayoutDashboard size={20} />, label: 'Dashboard' },
@@ -968,7 +962,6 @@ export default function App() {
   return (
     <div className="flex bg-slate-50 min-h-screen font-sans">
       
-      {/* Sidebar Navigation */}
       <aside className="w-64 bg-slate-900 text-slate-300 min-h-screen flex flex-col shrink-0 transition-all z-20">
         <div className="p-6 flex items-center gap-3 border-b border-slate-800">
           <Activity className="text-blue-500" size={28} />
@@ -997,7 +990,6 @@ export default function App() {
           </ul>
         </nav>
         
-        {/* Settings pinned to bottom of nav */}
         <div className="mb-4">
           <button 
             onClick={() => setActiveTab('Settings')}
@@ -1025,9 +1017,7 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden relative">
-        {/* Top Header */}
         <header className="bg-white border-b border-slate-200 h-20 px-8 flex items-center justify-between shrink-0 z-10">
           <h1 className="text-xl font-bold text-slate-800 hidden md:block">
             {activeTab === 'Dashboard' ? 'Hospital Operations' : activeTab}
@@ -1049,7 +1039,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* Scrollable Content Viewport */}
         <div className="flex-1 overflow-auto bg-slate-50/50">
           {activeTab === 'Dashboard' && <DashboardView />}
           {activeTab === 'Patients' && <PatientsView />}
